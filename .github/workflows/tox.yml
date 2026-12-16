@@ -32,14 +32,12 @@ jobs:
         docs
         lint
         pkg
-        py310-ansible217
         py312-ansible216
         py312-ansible217
         py312-ansible218
         py312-devel
         py313-ansible218
         py314-devel
-        py310-macos:tox -e py310
         py314-devel-macos:tox -e py314-devel
         smoke
       skip_explode: "1"

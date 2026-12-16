@@ -5,7 +5,7 @@ name = "ansible-compat"
 description = "Ansible compatibility goodies"
 readme = "README.md"
 # https://peps.python.org/pep-0621/#readme
-requires-python = ">=3.10"
+requires-python = ">=3.11.5"
 license = "MIT"
 authors = [{ "name" = "Sorin Sbarnea", "email" = "ssbarnea@redhat.com" }]
 maintainers = [{ "name" = "Sorin Sbarnea", "email" = "ssbarnea@redhat.com" }]
@@ -19,7 +19,6 @@ classifiers = [
   "Operating System :: OS Independent",
   "Programming Language :: Python",
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
@@ -109,7 +108,7 @@ error_summary = true
 # warn_return_any = True
 # warn_unused_configs = True
 exclude = ["ansible_collections", "build", "test/local-content", "venv"]
-python_version = "3.10"
+python_version = "3.11"
 
 [[tool.mypy.overrides]]
 ignore_missing_imports = true
@@ -492,7 +491,6 @@ env_list = [
   "docs",
   "py",
   "devel",
-  "py310-ansible217",
   "py312-ansible216",
   "py312-ansible217",
   "py312-ansible218",
@@ -579,11 +577,6 @@ description = """
 Build package, verify metadata, install package and assert behavior when ansible is missing.
 """
 skip_install = true
-
-[tool.tox.env.py310-ansible217]
-deps = ["ansible-core>=2.17,<2.18"]
-description = "ansible-core 2.17 py{py_dot_ver}"
-runner = "uv-venv-runner"
 
 [tool.tox.env.py312-ansible216]
 deps = ["ansible-core>=2.16,<2.17"]
@@ -707,9 +700,9 @@ constraint-dependencies = [
   "cairosvg>=2.9.1",
   "certifi>=2026.10.18",
   "cryptography>=50.0.0",
-  "dnspython>=2.9.2; python_version >= '3.11'",
-  "pillow>=13.0.0; python_version >= '3.11'",
-  "soupsieve>=4.0.0; python_full_version >= '3.11.5'",
+  "dnspython>=2.9.2",
+  "pillow>=13.0.0",
+  "soupsieve>=4.1.5",
 ]
 default-groups = ["dev", "docs", "lint", "pkg"]
 package = true
