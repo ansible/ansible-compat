@@ -8,16 +8,14 @@ import copy
 import re
 import subprocess  # ruff:ignore[suspicious-subprocess-import]
 from collections import UserDict
-from typing import TYPE_CHECKING, ClassVar, Literal
+from pathlib import Path
+from typing import ClassVar, Literal
 
 from packaging.version import Version
 
 from ansible_compat.constants import ANSIBLE_MIN_VERSION
 from ansible_compat.errors import InvalidPrerequisiteError, MissingAnsibleError
 from ansible_compat.ports import cache
-
-if TYPE_CHECKING:  # pragma: no cover
-    from pathlib import Path
 
 
 def parse_ansible_version(stdout: str) -> Version:
@@ -74,6 +72,8 @@ def _read_settings() -> dict[str, object]:
     for name in manager.get_configuration_definitions(ignore_private=True):
         settings[name] = manager.get_config_value(name, variables=variables)
         variables[name] = settings[name]
+    # Reading this setting creates a new directory, which nothing here uses.
+    Path(str(settings["DEFAULT_LOCAL_TMP"])).rmdir()
     return settings
 
 

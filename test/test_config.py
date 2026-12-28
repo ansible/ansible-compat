@@ -1,6 +1,7 @@
 """Tests for ansible_compat.config submodule."""
 
 import copy
+import importlib
 import subprocess
 from pathlib import Path
 
@@ -61,6 +62,7 @@ def test_config_from_current_directory(
     """Checks that ansible.cfg of the current directory is used, also in templates."""
     monkeypatch.delenv("ANSIBLE_CONFIG", raising=False)
     monkeypatch.delenv("ANSIBLE_HOME", raising=False)
+    monkeypatch.delenv("ANSIBLE_GALAXY_CACHE_DIR", raising=False)
     for name in ("first", "second"):
         project = tmp_path / name
         project.mkdir(mode=0o755)
@@ -71,8 +73,21 @@ def test_config_from_current_directory(
         )
         monkeypatch.chdir(project)
         config = AnsibleConfig()
-        assert config.ANSIBLE_HOME == str(home)
-        assert config.GALAXY_CACHE_DIR == str(home / "galaxy_cache")
+        assert str(home) == config.ANSIBLE_HOME
+        assert str(home / "galaxy_cache") == config.GALAXY_CACHE_DIR
+
+
+def test_config_leaves_no_temporary_directory(
+    monkeypatch: MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Checks that reading the settings leaves nothing in the temporary directory."""
+    # ansible-core makes a directory of its own when it is first imported.
+    importlib.import_module("ansible.constants")
+    monkeypatch.setenv("ANSIBLE_LOCAL_TEMP", str(tmp_path))
+    config = AnsibleConfig()
+    assert Path(str(config.DEFAULT_LOCAL_TMP)).parent == tmp_path
+    assert not list(tmp_path.iterdir())
 
 
 def test_config_copy() -> None:
