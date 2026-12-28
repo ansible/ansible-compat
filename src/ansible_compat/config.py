@@ -5,20 +5,17 @@ from __future__ import annotations
 
 import ast
 import copy
-import os
 import re
 import subprocess  # ruff:ignore[suspicious-subprocess-import]
 from collections import UserDict
-from typing import TYPE_CHECKING, ClassVar, Literal
+from pathlib import Path
+from typing import ClassVar, Literal
 
 from packaging.version import Version
 
 from ansible_compat.constants import ANSIBLE_MIN_VERSION
 from ansible_compat.errors import InvalidPrerequisiteError, MissingAnsibleError
 from ansible_compat.ports import cache
-
-if TYPE_CHECKING:  # pragma: no cover
-    from pathlib import Path
 
 
 def parse_ansible_version(stdout: str) -> Version:
@@ -58,6 +55,26 @@ def ansible_version(version: str = "") -> Version:
         raise MissingAnsibleError(proc=proc)
 
     return parse_ansible_version(proc.stdout)
+
+
+def _read_settings() -> dict[str, object]:
+    """Read the settings that `ansible-config dump` would print, without running it."""
+    # pylint: disable=import-outside-toplevel
+    from ansible import constants
+    from ansible.config.manager import ConfigManager
+
+    # constants.config was read for the directory in which ansible was first imported,
+    # and ansible.cfg can come from the current directory.
+    manager = ConfigManager()
+    # The defaults of some settings are templates that use the settings before them.
+    variables = dict(vars(constants))
+    settings: dict[str, object] = {}
+    for name in manager.get_configuration_definitions(ignore_private=True):
+        settings[name] = manager.get_config_value(name, variables=variables)
+        variables[name] = settings[name]
+    # Reading this setting creates a new directory, which nothing here uses.
+    Path(str(settings["DEFAULT_LOCAL_TMP"])).rmdir()
+    return settings
 
 
 class AnsibleConfig(
@@ -593,17 +610,9 @@ class AnsibleConfig(
         self.cache_dir = cache_dir
         if data:
             self.data = copy.deepcopy(data)
+        elif not config_dump:
+            self.data = _read_settings()
         else:
-            if not config_dump:
-                env = os.environ.copy()
-                # Avoid possible ANSI garbage
-                env["ANSIBLE_FORCE_COLOR"] = "0"
-                config_dump = subprocess.check_output(
-                    ["ansible-config", "dump"],
-                    universal_newlines=True,
-                    env=env,
-                )
-
             for match in re.finditer(
                 r"^(?P<key>\w+)(?:\([^)]*\))? = (?P<value>.*)$",
                 config_dump,
