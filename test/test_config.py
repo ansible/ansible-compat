@@ -2,6 +2,7 @@
 
 import copy
 import subprocess
+from pathlib import Path
 
 import pytest
 from _pytest.monkeypatch import MonkeyPatch
@@ -41,6 +42,37 @@ def test_config_with_dump() -> None:
     """Tests that config can parse given dumps."""
     config = AnsibleConfig(config_dump="ACTION_WARNINGS(default) = True")
     assert config.ACTION_WARNINGS is True
+
+
+def test_config_without_subprocess(monkeypatch: MonkeyPatch) -> None:
+    """Checks that settings are read without starting ansible-config."""
+
+    def refuse(*args: object, **kwargs: object) -> None:
+        pytest.fail(f"started a process: {args} {kwargs}")
+
+    monkeypatch.setattr("subprocess.Popen", refuse)
+    assert isinstance(AnsibleConfig().ACTION_WARNINGS, bool)
+
+
+def test_config_from_current_directory(
+    monkeypatch: MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Checks that ansible.cfg of the current directory is used, also in templates."""
+    monkeypatch.delenv("ANSIBLE_CONFIG", raising=False)
+    monkeypatch.delenv("ANSIBLE_HOME", raising=False)
+    for name in ("first", "second"):
+        project = tmp_path / name
+        project.mkdir(mode=0o755)
+        home = project / "home"
+        (project / "ansible.cfg").write_text(
+            f"[defaults]\nhome = {home}\n",
+            encoding="utf-8",
+        )
+        monkeypatch.chdir(project)
+        config = AnsibleConfig()
+        assert config.ANSIBLE_HOME == str(home)
+        assert config.GALAXY_CACHE_DIR == str(home / "galaxy_cache")
 
 
 def test_config_copy() -> None:
